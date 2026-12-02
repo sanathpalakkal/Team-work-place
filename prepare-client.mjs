@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 let js=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
 const start=js.indexOf('const offline=');
-const end=js.indexOf('const paths =');
+const end=js.indexOf('const esc =');
 js=js.slice(0,start)+`const offline=false;
 let identity=null;
 async function api(method='GET',body){
