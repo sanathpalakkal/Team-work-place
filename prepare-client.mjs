@@ -9,7 +9,7 @@ async function api(method='GET',body){
  return {ok:r.ok,status:r.status,data:await r.json()};
 }
 `+js.slice(end);
-js=js.replace('Local workspace<small>Saved on this computer</small>','Shared workspace<small>Private team access</small>')
+js=js.replace('!data.reviewer||','').replace('Done requires a reviewer, completed criteria','Done requires completed criteria').replace('Done needs a reviewer, evidence','Done needs evidence').replace('<label>Reviewer<select','<label>Reviewer (optional)<select').replace('Local workspace<small>Saved on this computer</small>','Shared workspace<small>Private team access</small>')
  .replace('<span></span>Saved locally','<span></span>Shared database')
  .replace('<span class="header-avatar">SP</span>', '<button class="text-button" data-action="logout">Sign out</button><span class="header-avatar" title="'+ '${esc(identity.name)}' +'">'+'${esc(identity.name.slice(0,2).toUpperCase())}'+'</span>')
  .replace('Local edition ·','Team edition ·')
@@ -44,3 +44,4 @@ writeFileSync(new URL('./public/app.js',import.meta.url),js);
 const css=readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
 writeFileSync(new URL('./public/styles.css',import.meta.url),css+`\n.login-page{min-height:100vh;display:grid;place-items:center;padding:25px;background:#eaf1e8}.login-card{background:white;border:1px solid #dce7d8;border-radius:18px;width:460px;max-width:100%;padding:42px;box-shadow:0 20px 70px #1e4e2910}.login-brand{font-weight:750;letter-spacing:-3px;font-size:50px;color:#174f3b;margin-bottom:25px}.login-brand span{color:#9bbb6d}.login-card h1{font-size:27px;margin-top:18px}.login-card p{font-size:14px;line-height:1.8;color:#829278}.login-card form{display:flex;flex-direction:column;gap:19px;margin:28px 0}.login-card small{font-size:11px;line-height:2;color:#97a58f}.login-card #login-error{color:#ac5545;margin:0}.login-card .button{width:100%}\n`);
 console.log('Prepared authenticated shared frontend.');
+
