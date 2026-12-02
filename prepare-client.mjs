@@ -1,0 +1,46 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+let js=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+const start=js.indexOf('const offline=');
+const end=js.indexOf('const paths =');
+js=js.slice(0,start)+`const offline=false;
+let identity=null;
+async function api(method='GET',body){
+ const r=await fetch('/api/state',{method,credentials:'same-origin',headers:method==='PUT'?{'Content-Type':'application/json'}:{},...(body?{body:JSON.stringify(body)}:{})});
+ return {ok:r.ok,status:r.status,data:await r.json()};
+}
+`+js.slice(end);
+js=js.replace('Local workspace<small>Saved on this computer</small>','Shared workspace<small>Private team access</small>')
+ .replace('<span></span>Saved locally','<span></span>Shared database')
+ .replace('<span class="header-avatar">SP</span>', '<button class="text-button" data-action="logout">Sign out</button><span class="header-avatar" title="'+ '${esc(identity.name)}' +'">'+'${esc(identity.name.slice(0,2).toUpperCase())}'+'</span>')
+ .replace('Local edition ·','Team edition ·')
+ .replace("function action(a){", "function action(a){if(a==='logout'){logout();return;}")
+ .replace("const data=Object.fromEntries(new FormData(e.target));if(![data.completed", "const data=Object.fromEntries(new FormData(e.target));data.member=identity.member;if(![data.completed")
+ .replace('const {comment,commentAuthor,...fields}=data;', 'const {comment,commentAuthor=identity.member,...fields}=data;')
+ .replace('Object.assign(s,data,{version});', 'Object.assign(s,data,{version});s.restore=true;')
+ .replace('Selected names label updates; they are not separate signed-in accounts.','Updates are posted under your signed-in account.')
+ .replace('Your records are saved in a SQLite database on this computer. Refreshing the page will preserve them.','Your team shares one Supabase database. Updates are visible to all approved team accounts.')
+ .replace('This version does not have individual accounts or remote team access. Hosting and access setup are needed before teammates can use it from their own computers.','Team sign-in is required. Sanath manages workspace details and task deletion. All six members can manage tasks and post their own updates.')
+ .replace('Local workspace</h2>','Shared workspace</h2>');
+// Remove the local-only bootstrap and replace it with the authenticated entry point.
+js=js.slice(0,js.lastIndexOf('reload().catch(e=>'))+`
+async function boot(){
+ try {const r=await fetch('/api/auth',{credentials:'same-origin'});const data=await r.json();if(!r.ok){showLogin(r.status===401?'':data.error);return;}identity=data.identity;await reload();}
+ catch{showLogin('Could not connect to the workspace. Please retry.');}
+}
+function showLogin(error=''){
+ document.querySelector('#app').innerHTML='<main class="login-page"><section class="login-card"><div class="login-brand">kuto<span>.</span></div><div class="eyebrow">TEAM WORKSPACE</div><h1>Good work starts together.</h1><p>Sign in with your approved KUTO team account.</p><form id="login-form"><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="1024"></label><p id="login-error" role="alert"></p><button class="button primary" type="submit">Sign in</button></form><small>Sanath · Nandana · Jishnu · Aswin · Nihal · Sreethu</small></section></main>';
+ document.querySelector('#login-error').textContent=error;
+ document.querySelector('#login-form').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const data=Object.fromEntries(new FormData(e.target));const r=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await r.json();if(!r.ok)throw Error(result.error);identity=result.identity;await reload();}catch(err){document.querySelector('#login-error').textContent=err.message;}finally{b.disabled=false;}};
+}
+async function logout(){try{const r=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})});if(!r.ok)throw Error();identity=null;state=null;closeModal();showLogin();}catch{toast('Could not sign out. Please retry.',true);}}
+const renderBase=render;
+render=function(){renderBase();const author=document.querySelector('#update-form [name=member]');if(author){author.value=identity.member;author.disabled=true;}if(identity.member!=='sanath'){document.querySelector('#settings-form')?.querySelectorAll('input,textarea,button').forEach(e=>e.disabled=true);document.querySelector('#restore')?.setAttribute('disabled','');}};
+const openTaskBase=openTask;
+openTask=function(...args){openTaskBase(...args);const a=document.querySelector('[name=commentAuthor]');if(a){a.value=identity.member;a.disabled=true;}if(identity.member!=='sanath')document.querySelector('#delete-task')?.remove();};
+setInterval(async()=>{if(!identity||busy||document.hidden||document.querySelector('#task-dialog')||['updates','settings'].includes(page))return;try{const r=await api();if(r.ok&&r.data.version!==state.version){state=r.data;render();}}catch{}},20000);
+boot();
+`;
+writeFileSync(new URL('./public/app.js',import.meta.url),js);
+const css=readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
+writeFileSync(new URL('./public/styles.css',import.meta.url),css+`\n.login-page{min-height:100vh;display:grid;place-items:center;padding:25px;background:#eaf1e8}.login-card{background:white;border:1px solid #dce7d8;border-radius:18px;width:460px;max-width:100%;padding:42px;box-shadow:0 20px 70px #1e4e2910}.login-brand{font-weight:750;letter-spacing:-3px;font-size:50px;color:#174f3b;margin-bottom:25px}.login-brand span{color:#9bbb6d}.login-card h1{font-size:27px;margin-top:18px}.login-card p{font-size:14px;line-height:1.8;color:#829278}.login-card form{display:flex;flex-direction:column;gap:19px;margin:28px 0}.login-card small{font-size:11px;line-height:2;color:#97a58f}.login-card #login-error{color:#ac5545;margin:0}.login-card .button{width:100%}\n`);
+console.log('Prepared authenticated shared frontend.');
