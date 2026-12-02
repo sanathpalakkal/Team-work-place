@@ -33,6 +33,7 @@ test('online authentication, membership, permissions, persistence and concurrent
  const del=structuredClone(stored.document);del.tasks.pop();r=response();await stateHandler(req('PUT',del,'nandana'),r);assert.equal(r.code,403);
  const origin=req('PUT',stored.document);origin.headers.origin='https://foreign.example';r=response();await stateHandler(origin,r);assert.equal(r.code,403);
  const complete=structuredClone(stored.document);complete.tasks[0].status='Done';r=response();await stateHandler(req('PUT',complete),r);assert.equal(r.code,400);
+ complete.tasks[0].checklist=[];complete.tasks[0].reviewer='';complete.tasks[0].evidence='';r=response();await stateHandler(req('PUT',complete),r);assert.equal(r.code,200);assert.equal(stored.document.tasks[0].status,'Done');
 });
 
 test('client bundle is online-only and does not contain backend secrets or local seed fallbacks',()=>{

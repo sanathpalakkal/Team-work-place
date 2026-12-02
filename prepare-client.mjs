@@ -40,8 +40,11 @@ openTask=function(...args){openTaskBase(...args);const a=document.querySelector(
 setInterval(async()=>{if(!identity||busy||document.hidden||document.querySelector('#task-dialog')||['updates','settings'].includes(page))return;try{const r=await api();if(r.ok&&r.data.version!==state.version){state=r.data;render();}}catch{}},20000);
 boot();
 `;
+js=js.replace('!data.evidence.trim()||','').replace('!data.checklist.length||','').replace('<label>Review evidence<textarea','<label>Review evidence (optional)<textarea').replace('PR link, test results or reviewer sign-off. Required to mark Done.','Optional: PR link, test results or completion notes.').replace('Done requires completed criteria, review evidence and no active blocker.','Reviewer and evidence are optional. Complete any checklist items and clear blockers to mark Done.').replace('Done needs evidence, completed acceptance criteria and no blocker.','Complete the checklist items and clear blockers before marking Done.').replaceAll('Add review evidence before saving as done.','Complete checklist items and clear blockers before saving as Done.');
+js=js.replaceAll("if(s==='Done'){openTask(id);", "if(s==='Done'&&(state.tasks.find(t=>t.id===id).blocked||state.tasks.find(t=>t.id===id).checklist.some(c=>!c.done))){openTask(id);");
 writeFileSync(new URL('./public/app.js',import.meta.url),js);
 const css=readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
 writeFileSync(new URL('./public/styles.css',import.meta.url),css+`\n.login-page{min-height:100vh;display:grid;place-items:center;padding:25px;background:#eaf1e8}.login-card{background:white;border:1px solid #dce7d8;border-radius:18px;width:460px;max-width:100%;padding:42px;box-shadow:0 20px 70px #1e4e2910}.login-brand{font-weight:750;letter-spacing:-3px;font-size:50px;color:#174f3b;margin-bottom:25px}.login-brand span{color:#9bbb6d}.login-card h1{font-size:27px;margin-top:18px}.login-card p{font-size:14px;line-height:1.8;color:#829278}.login-card form{display:flex;flex-direction:column;gap:19px;margin:28px 0}.login-card small{font-size:11px;line-height:2;color:#97a58f}.login-card #login-error{color:#ac5545;margin:0}.login-card .button{width:100%}\n`);
 console.log('Prepared authenticated shared frontend.');
+
 

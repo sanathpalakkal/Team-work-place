@@ -7,7 +7,7 @@ export default async function handler(req,res){try{
  const previous=await readState(c);
  if(req.method==='GET')return send(res,200,previous);
  const s=parseBody(req);
- if(!validState(s)||!validCompletion(s))return send(res,400,{error:'Check your task fields, completed criteria and review evidence.'});
+ if(!validState(s)||!validCompletion(s))return send(res,400,{error:'Check task fields, complete checklist items and clear blockers.'});
  if(s.version!==previous.version)return send(res,409,{error:'A teammate changed the workspace. Your changes were not saved. Reload the task and try again.'});
  if(JSON.stringify(s.members)!==JSON.stringify(previous.members))return send(res,403,{error:'Team identities cannot be changed in a task update.'});
  if(identity.member!=='sanath'&&(JSON.stringify(s.workspace)!==JSON.stringify(previous.workspace)||previous.tasks.some(t=>!s.tasks.some(n=>n.id===t.id))))return send(res,403,{error:'Only Sanath can change workspace settings, delete tasks or restore a complete backup.'});
@@ -23,3 +23,4 @@ export default async function handler(req,res){try{
  if(!rows?.length)return send(res,409,{error:'A teammate saved first. Reload and try again.'});
  return send(res,200,s);
  }catch(e){return errorResponse(res,e);}}
+

@@ -6,7 +6,8 @@ test('tasks can be completed without a reviewer while other completion checks re
  const task={status:'Done',reviewer:'',evidence:'Work verified',blocked:false,checklist:[{text:'Expected result achieved',done:true}]};
  for(const check of [serverCompletion,browserCompletion]){
   assert.equal(check({tasks:[task]}),true);
-  assert.equal(check({tasks:[{...task,evidence:''}]}),false);
+  assert.equal(check({tasks:[{...task,evidence:''}]}),true);
+  assert.equal(check({tasks:[{...task,evidence:'',checklist:[]}]}),true);
   assert.equal(check({tasks:[{...task,blocked:true}]}),false);
   assert.equal(check({tasks:[{...task,checklist:[{text:'Incomplete',done:false}]}]}),false);
  }
