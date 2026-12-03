@@ -8,6 +8,7 @@ Use a separate Supabase project for the tracker if possible. If you use the exis
 
 1. Open the project's SQL Editor.
 2. Paste and run `supabase/setup.sql` once.
+   Then run `supabase/group-chat.sql` in the same SQL Editor. For an existing installation, only the group chat SQL is new. It adds a messages table and a function for marking a mention read. No new Vercel variables or accounts are needed.
 3. Under Authentication > Users, create the six email/password accounts. Use a different password for each person and confirmed emails. Each person should choose their own password privately; do not put passwords in Git or this chat. Existing confirmed accounts in this Supabase project also work.
 4. Under the project's API settings, find the project URL, public anon/publishable key and backend service role key. Keep the service role key private.
 
@@ -70,6 +71,10 @@ The single-document workspace is intended for this small six-person team. It is 
 ## If the HTML download did not open
 
 The original HTML is a local edition, not an online URL. File previews may not execute its scripts. This deployment package replaces that delivery path with a normal HTTPS site after you deploy it. Downloading or opening `public/index.html` directly will not start the online edition; it requires the Vercel API and Supabase setup.
+
+## Group chat and mentions
+
+Open **Group chat** for the shared team conversation. Type a teammate's @name or choose **@ Mention**, then send. The recipient sees a mention count in the portal and can open **My mentions** and choose **Mark read** on an individual message. Read status follows the member across devices. Active tabs check for new messages and mentions every 12 seconds. Chat history is separate from task backups.
 
 ## Development checks
 
