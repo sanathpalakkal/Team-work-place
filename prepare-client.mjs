@@ -42,8 +42,17 @@ boot();
 `;
 js=js.replace('!data.evidence.trim()||','').replace('!data.checklist.length||','').replace('<label>Review evidence<textarea','<label>Review evidence (optional)<textarea').replace('PR link, test results or reviewer sign-off. Required to mark Done.','Optional: PR link, test results or completion notes.').replace('Done requires completed criteria, review evidence and no active blocker.','Reviewer and evidence are optional. Complete any checklist items and clear blockers to mark Done.').replace('Done needs evidence, completed acceptance criteria and no blocker.','Complete the checklist items and clear blockers before marking Done.').replaceAll('Add review evidence before saving as done.','Complete checklist items and clear blockers before saving as Done.');
 js=js.replaceAll("if(s==='Done'){openTask(id);", "if(s==='Done'&&(state.tasks.find(t=>t.id===id).blocked||state.tasks.find(t=>t.id===id).checklist.some(c=>!c.done))){openTask(id);");
+const checklistStart=js.indexOf('<div class="checklist-heading">');
+const checklistEnd=js.indexOf('<label>Review evidence',checklistStart);
+if(checklistStart<0||checklistEnd<0)throw Error('Checklist section not found');
+const checklist=js.slice(checklistStart,checklistEnd).replace('<label>Acceptance criteria</label>','<label>Work checklist (optional)</label>');
+js=js.slice(0,checklistStart)+js.slice(checklistEnd);
+js=js.replace('<div class="form-grid">','<section class="work-checklist" aria-label="Work checklist">'+checklist+'<p class="form-hint">Break the task into smaller steps. Add items now and tick them off as you work.</p></section><div class="form-grid">')
+ .replace('aria-label="Criterion complete"','aria-label="Checklist item complete"')
+ .replace('aria-label="Acceptance criterion" placeholder="A specific, testable result"','aria-label="Checklist item" placeholder="Add a work step, e.g. check mobile navigation"')
+ .replace('aria-label="Remove criterion"','aria-label="Remove checklist item"');
 writeFileSync(new URL('./public/app.js',import.meta.url),js);
-const css=readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
+const css=readFileSync(new URL('../public/styles.css',import.meta.url),'utf8')+'\n.work-checklist{padding:16px;border:1px solid var(--line);border-radius:9px;background:#fafcf9}.work-checklist .checklist-heading{margin-bottom:12px}.work-checklist #checklist:empty{margin:0}.work-checklist .form-hint{margin-top:8px}\n';
 writeFileSync(new URL('./public/styles.css',import.meta.url),css+`\n.login-page{min-height:100vh;display:grid;place-items:center;padding:25px;background:#eaf1e8}.login-card{background:white;border:1px solid #dce7d8;border-radius:18px;width:460px;max-width:100%;padding:42px;box-shadow:0 20px 70px #1e4e2910}.login-brand{font-weight:750;letter-spacing:-3px;font-size:50px;color:#174f3b;margin-bottom:25px}.login-brand span{color:#9bbb6d}.login-card h1{font-size:27px;margin-top:18px}.login-card p{font-size:14px;line-height:1.8;color:#829278}.login-card form{display:flex;flex-direction:column;gap:19px;margin:28px 0}.login-card small{font-size:11px;line-height:2;color:#97a58f}.login-card #login-error{color:#ac5545;margin:0}.login-card .button{width:100%}\n`);
 console.log('Prepared authenticated shared frontend.');
 
